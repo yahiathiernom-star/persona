@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { Icon } from '../components/Icons'
 
 const assistants = [
@@ -18,8 +19,10 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
 }
 
 export function DashboardPage() {
+  const { user } = useAuth()
+  const firstName = user?.email.split('@')[0] ?? 'there'
   return <>
-    <PageHeading eyebrow="YOUR WORKSPACE" title="Good morning, Alex" description="Your AI workspace is ready when you are." action={<button className="button button-primary" type="button"><Icon name="plus" /> Create personality</button>} />
+    <PageHeading eyebrow="YOUR WORKSPACE" title={`Good morning, ${firstName}`} description="Your AI workspace is ready when you are." action={<button className="button button-primary" type="button"><Icon name="plus" /> Create personality</button>} />
     <section className="stats-grid" aria-label="Workspace overview">
       <article className="stat-card"><div className="stat-top"><span>Personalities</span><span className="stat-icon violet-bg"><Icon name="sparkles" /></span></div><strong>4</strong><div className="stat-foot"><span className="trend-up">↗ 2 this month</span><span>vs. last month</span></div><div className="stat-sparkline violet-line"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></article>
       <article className="stat-card"><div className="stat-top"><span>Conversations</span><span className="stat-icon blue-bg"><Icon name="messages" /></span></div><strong>51</strong><div className="stat-foot"><span className="trend-up">↗ 18% increase</span><span>vs. last month</span></div><div className="stat-sparkline blue-line"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></article>

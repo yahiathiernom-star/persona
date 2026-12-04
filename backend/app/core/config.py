@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     app_name: str = "Persona API"
     database_url: str = "postgresql+psycopg://localhost:5432/persona"
     frontend_origins: str = "http://localhost:5173"
+    session_cookie_secure: bool = True
+    session_max_age_seconds: int = 604800
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[3] / ".env",

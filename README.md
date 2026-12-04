@@ -2,7 +2,7 @@
 
 Persona is a SaaS platform for creating and using personalized AI assistants. Each assistant can have its own role, instructions, personality, and model provider, so users can work with assistants powered by multiple AI providers from one platform.
 
-> **Sprint 1 foundation:** the interface currently uses clearly labelled sample data. Authentication, assistant management, conversations, and AI integrations are not implemented yet.
+> **Sprint 2:** email and password accounts, revocable server-side sessions, and protected workspace routes are implemented. The dashboard's assistant and conversation content remains labelled sample data.
 
 ## Stack
 
@@ -63,7 +63,9 @@ uvicorn --app-dir backend app.main:app --reload
 
 The API listens at <http://localhost:8000>. Check liveness at <http://localhost:8000/health>, database readiness at <http://localhost:8000/health/ready>, and the interactive API docs at <http://localhost:8000/docs>.
 
-The first Alembic revision is an empty baseline by design. Product tables will be added alongside their future features.
+Alembic creates the user and authentication-session tables. Passwords are hashed with Argon2id. Browser sessions use random opaque tokens in HttpOnly cookies; only a SHA-256 digest of each token is stored in PostgreSQL. Set `SESSION_COOKIE_SECURE=true` when serving the API over HTTPS.
+
+Authentication endpoints are `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, and `GET /auth/me`. The frontend bundles the Inter font locally and sends session cookies only to the API configured by `VITE_API_URL` (defaults to `http://localhost:8000`).
 
 ## Start the frontend
 
@@ -75,7 +77,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. The dashboard and other pages are a visual foundation and clearly identify their sample data; they are not yet connected to product APIs.
+Open <http://localhost:5173> to register or sign in. The dashboard and other pages are a visual foundation and clearly identify their sample data; assistant and conversation features are not yet connected to product APIs.
 
 ## Tests and quality checks
 
@@ -91,17 +93,21 @@ Backend (from the repository root, with `.venv` active):
 
 ```sh
 ruff check backend/app backend/tests backend/alembic
-pytest backend/tests
+createdb persona_test
+TEST_DATABASE_URL=postgresql+psycopg://localhost:5432/persona_test pytest backend/tests
 alembic -c backend/alembic.ini upgrade head
 ```
 
-GitHub Actions runs Ruff, an offline Alembic migration check, and Pytest for the backend, plus TypeScript checks, Vitest, and a production build for the frontend.
+Use a dedicated `persona_test` database for the backend tests: the fixtures create and remove their test tables there. The PostgreSQL persistence test is skipped when `TEST_DATABASE_URL` is unset.
+
+GitHub Actions installs PostgreSQL directly on its Ubuntu runner (no Docker service), runs the migration against it, and executes the backend tests, including a PostgreSQL persistence check. It also runs Ruff, TypeScript checks, Vitest, and a production frontend build.
 
 ## Project layout
 
 ```text
 frontend/                 React application and frontend tests
 backend/app/modules/health/ HTTP health and readiness endpoints
+backend/app/modules/auth/  Email/password authentication and database sessions
 backend/app/core/         Application configuration
 backend/app/database/     SQLAlchemy engine and session setup
 backend/alembic/          Database migration environment and revisions
