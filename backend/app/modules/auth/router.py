@@ -41,7 +41,7 @@ def set_session_cookie(response: Response, token: str) -> None:
         value=token,
         max_age=settings.session_max_age_seconds,
         httponly=True,
-        secure=settings.session_cookie_secure,
+        secure=settings.secure_session_cookie,
         samesite="lax",
         path="/",
     )
@@ -116,7 +116,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
     response.delete_cookie(
         key=SESSION_COOKIE,
         httponly=True,
-        secure=get_settings().session_cookie_secure,
+        secure=get_settings().secure_session_cookie,
         samesite="lax",
         path="/",
     )
