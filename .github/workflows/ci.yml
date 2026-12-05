@@ -12,6 +12,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://persona:persona@localhost:5432/persona_test
       TEST_DATABASE_URL: postgresql+psycopg://persona:persona@localhost:5432/persona_test
+      APP_ENV: test
       SESSION_COOKIE_SECURE: 'false'
     defaults:
       run:

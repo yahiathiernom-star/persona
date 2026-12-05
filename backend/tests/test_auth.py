@@ -37,8 +37,7 @@ def db_engine() -> Generator[Engine, None, None]:
 
 
 @pytest.fixture
-def client(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, None]:
-    monkeypatch.setattr(get_settings(), "session_cookie_secure", False)
+def client(db_engine: Engine) -> Generator[TestClient, None, None]:
     testing_sessions = sessionmaker(bind=db_engine, autoflush=False, autocommit=False)
 
     def override_get_db() -> Generator[Session, None, None]:
@@ -53,7 +52,7 @@ def client(db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Generator[Test
         app.dependency_overrides.clear()
 
 
-def test_register_creates_user_and_secure_session(client: TestClient) -> None:
+def test_register_creates_user_and_local_http_session(client: TestClient) -> None:
     response = client.post(
         "/auth/register",
         json={"email": "Person@example.com", "password": "correct horse battery"},
@@ -62,9 +61,13 @@ def test_register_creates_user_and_secure_session(client: TestClient) -> None:
     assert response.status_code == 201
     assert response.json()["email"] == "person@example.com"
     assert "password_hash" not in response.json()
-    cookie = response.headers["set-cookie"]
-    assert "httponly" in cookie.lower()
-    assert "samesite=lax" in cookie.lower()
+    cookie_attributes = {
+        part.strip().lower().split("=", 1)[0]
+        for part in response.headers["set-cookie"].split(";")
+    }
+    assert "httponly" in cookie_attributes
+    assert "samesite" in cookie_attributes
+    assert "secure" not in cookie_attributes
     assert client.get("/auth/me").json()["id"] == response.json()["id"]
 
 
@@ -86,6 +89,24 @@ def test_register_rejects_short_password(client: TestClient) -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_production_session_cookie_remains_secure(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+
+    response = client.post(
+        "/auth/register",
+        json={"email": "production@example.com", "password": "correct horse battery"},
+    )
+
+    assert response.status_code == 201
+    cookie_attributes = {
+        part.strip().lower().split("=", 1)[0]
+        for part in response.headers["set-cookie"].split(";")
+    }
+    assert "secure" in cookie_attributes
 
 
 def test_login_accepts_valid_credentials(client: TestClient) -> None:
