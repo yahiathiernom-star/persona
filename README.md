@@ -63,7 +63,7 @@ uvicorn --app-dir backend app.main:app --reload
 
 The API listens at <http://localhost:8000>. Check liveness at <http://localhost:8000/health>, database readiness at <http://localhost:8000/health/ready>, and the interactive API docs at <http://localhost:8000/docs>.
 
-Alembic creates the user and authentication-session tables. Passwords are hashed with Argon2id. Browser sessions use random opaque tokens in HttpOnly cookies; only a SHA-256 digest of each token is stored in PostgreSQL. Set `SESSION_COOKIE_SECURE=true` when serving the API over HTTPS.
+Alembic creates the user and authentication-session tables. Passwords are hashed with Argon2id. Browser sessions use random opaque tokens in HttpOnly cookies; only a SHA-256 digest of each token is stored in PostgreSQL. Development mode uses HTTP-compatible cookies for local use. Set `APP_ENV=production` (which always enables the cookie `Secure` flag) when deploying; `SESSION_COOKIE_SECURE=true` can also enable it explicitly.
 
 Authentication endpoints are `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, and `GET /auth/me`. The frontend bundles the Inter font locally and sends session cookies only to the API configured by `VITE_API_URL` (defaults to `http://localhost:8000`).
 
